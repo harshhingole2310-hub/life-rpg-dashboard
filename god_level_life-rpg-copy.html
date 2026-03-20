@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LIFE RPG — Control Panel</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+  :root {
+    --bg-dark:#080c10; --bg-panel:#0d1117; --bg-card:#111820; --bg-card-hover:#16212e;
+    --accent-primary:#00e5ff; --accent-green:#39ff14; --accent-yellow:#ffd700;
+    --accent-red:#ff3b3b; --accent-purple:#bf5fff;
+    --text-primary:#e0f7ff; --text-muted:#5a7a8a; --text-dim:#2a4a5a;
+    --border-glow:rgba(0,229,255,0.15); --border-dim:rgba(0,229,255,0.06); --scanline:rgba(0,0,0,0.08);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg-dark);color:var(--text-primary);font-family:'Rajdhani',sans-serif;font-size:15px;min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,var(--scanline) 0px,var(--scanline) 1px,transparent 1px,transparent 3px),radial-gradient(ellipse 80% 60% at 50% -10%,rgba(0,229,255,0.04) 0%,transparent 70%);pointer-events:none;z-index:0;}
+  ::-webkit-scrollbar{width:6px;} ::-webkit-scrollbar-track{background:var(--bg-dark);} ::-webkit-scrollbar-thumb{background:var(--accent-primary);border-radius:3px;}
+
+  .hud-header{border-bottom:1px solid var(--border-glow);background:linear-gradient(180deg,rgba(0,229,255,0.04) 0%,transparent 100%);padding:16px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;backdrop-filter:blur(12px);}
+  .hud-title{font-family:'Orbitron',monospace;font-size:1.3rem;font-weight:900;letter-spacing:0.2em;color:var(--accent-primary);text-shadow:0 0 20px rgba(0,229,255,0.6);animation:titlePulse 4s ease-in-out infinite;}
+  @keyframes titlePulse{0%,100%{text-shadow:0 0 20px rgba(0,229,255,0.6);}50%{text-shadow:0 0 35px rgba(0,229,255,0.95),0 0 60px rgba(0,229,255,0.3);}}
+  .hud-clock{font-family:'Share Tech Mono',monospace;font-size:0.8rem;color:var(--text-muted);letter-spacing:0.1em;}
+
+  .panel{background:var(--bg-card);border:1px solid var(--border-glow);border-radius:4px;position:relative;overflow:hidden;transition:border-color 0.3s,transform 0.2s;animation:fadeUp 0.5s ease both;}
+  .panel:hover{border-color:rgba(0,229,255,0.3);background:var(--bg-card-hover);transform:translateY(-1px);}
+  .panel::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent-primary),transparent);opacity:0.6;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+  .panel-header{font-family:'Orbitron',monospace;font-size:0.62rem;font-weight:600;letter-spacing:0.22em;color:var(--accent-primary);padding:9px 14px;border-bottom:1px solid var(--border-dim);display:flex;align-items:center;gap:7px;text-transform:uppercase;}
+  .panel-header .bi{font-size:0.78rem;opacity:0.8;}
+  .panel-body{padding:12px 14px;}
+
+  .player-avatar{width:58px;height:58px;border:2px solid var(--accent-primary);border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(0,229,255,0.2),rgba(0,0,0,0.8));display:flex;align-items:center;justify-content:center;font-size:1.4rem;box-shadow:0 0 20px rgba(0,229,255,0.3);flex-shrink:0;animation:avatarPulse 3s ease-in-out infinite;}
+  @keyframes avatarPulse{0%,100%{box-shadow:0 0 20px rgba(0,229,255,0.3);}50%{box-shadow:0 0 35px rgba(0,229,255,0.5);}}
+  .player-name-input{background:transparent;border:none;border-bottom:1px solid var(--border-glow);color:var(--text-primary);font-family:'Orbitron',monospace;font-size:0.9rem;font-weight:600;letter-spacing:0.1em;padding:2px 0;width:100%;outline:none;transition:border-color 0.2s;}
+  .player-name-input:focus{border-color:var(--accent-primary);}
+  .player-name-input::placeholder{color:var(--text-dim);font-size:0.7rem;}
+  .zone-badge{display:inline-block;font-family:'Share Tech Mono',monospace;font-size:0.65rem;letter-spacing:0.08em;padding:2px 8px;border-radius:2px;text-transform:uppercase;font-weight:700;cursor:pointer;}
+  .zone-comfort{background:rgba(57,255,20,0.12);color:var(--accent-green);border:1px solid rgba(57,255,20,0.3);}
+  .zone-growth{background:rgba(0,229,255,0.12);color:var(--accent-primary);border:1px solid rgba(0,229,255,0.3);}
+  .zone-chaos{background:rgba(255,215,0,0.12);color:var(--accent-yellow);border:1px solid rgba(255,215,0,0.3);}
+  .zone-toxic{background:rgba(255,59,59,0.12);color:var(--accent-red);border:1px solid rgba(255,59,59,0.3);}
+  .stat-label{font-family:'Share Tech Mono',monospace;font-size:0.62rem;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:2px;}
+  .stat-value{font-family:'Orbitron',monospace;font-size:1rem;font-weight:700;color:var(--accent-primary);}
+
+  .xp-bar-wrap{background:rgba(0,0,0,0.4);border:1px solid var(--border-glow);border-radius:2px;height:7px;overflow:hidden;}
+  .xp-bar-fill{height:100%;background:linear-gradient(90deg,rgba(0,229,255,0.6),var(--accent-primary));border-radius:2px;transition:width 0.8s cubic-bezier(0.4,0,0.2,1);position:relative;}
+  .xp-bar-fill::after{content:'';position:absolute;top:0;right:0;width:20px;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.6));animation:shimmer 2s ease-in-out infinite;}
+  @keyframes shimmer{0%,100%{opacity:0;}50%{opacity:1;}}
+
+  .attr-bar{height:6px;background:rgba(0,0,0,0.5);border:1px solid var(--border-dim);border-radius:1px;overflow:hidden;flex:1;}
+  .attr-fill{height:100%;border-radius:1px;transition:width 0.6s ease;}
+  .attr-hp{background:linear-gradient(90deg,#ff3b3b,#ff7070);} .attr-ep{background:linear-gradient(90deg,#ffd700,#ffe57a);}
+  .attr-fp{background:linear-gradient(90deg,#00e5ff,#80f0ff);} .attr-rp{background:linear-gradient(90deg,#bf5fff,#d98bff);}
+  .attr-wp{background:linear-gradient(90deg,#39ff14,#80ff5a);}
+  .attr-label{font-family:'Share Tech Mono',monospace;font-size:0.62rem;width:26px;color:var(--text-muted);flex-shrink:0;}
+  .attr-val{font-family:'Share Tech Mono',monospace;font-size:0.62rem;width:28px;text-align:right;flex-shrink:0;}
+  .attr-trend{font-size:0.68rem;width:14px;flex-shrink:0;text-align:center;}
+
+  .stat-row{display:flex;align-items:center;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border-dim);}
+  .stat-row:last-child{border-bottom:none;}
+  .stat-name{font-family:'Rajdhani',sans-serif;font-size:0.78rem;font-weight:500;color:var(--text-muted);flex:1;}
+  .stat-score-input{background:rgba(0,0,0,0.4);border:1px solid var(--border-dim);color:var(--accent-primary);font-family:'Share Tech Mono',monospace;font-size:0.72rem;text-align:center;width:34px;padding:2px 4px;border-radius:2px;outline:none;}
+  .stat-score-input:focus{border-color:var(--accent-primary);}
+  .mini-stars{display:flex;gap:2px;}
+  .star{width:5px;height:5px;border-radius:1px;background:var(--bg-dark);border:1px solid var(--text-dim);}
+  .star.on{background:var(--accent-primary);border-color:var(--accent-primary);box-shadow:0 0 3px var(--accent-primary);}
+
+  /* WHEEL OF LIFE */
+  .wheel-spoke{display:flex;align-items:center;gap:7px;padding:4px 0;border-bottom:1px solid var(--border-dim);}
+  .wheel-spoke:last-child{border-bottom:none;}
+  .spoke-icon{font-size:0.8rem;width:18px;text-align:center;flex-shrink:0;}
+  .spoke-name{font-size:0.7rem;font-weight:600;color:var(--text-primary);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .spoke-bar{height:5px;background:rgba(0,0,0,0.5);border-radius:2px;overflow:hidden;width:44px;flex-shrink:0;}
+  .spoke-fill{height:100%;border-radius:2px;transition:width 0.5s ease;}
+  .spoke-score-input{background:rgba(0,0,0,0.4);border:1px solid var(--border-dim);font-family:'Share Tech Mono',monospace;font-size:0.62rem;width:28px;text-align:center;padding:1px 2px;border-radius:2px;outline:none;}
+  .spoke-score-input:focus{border-color:var(--accent-primary);}
+
+  /* SKILLS */
+  .skill-row{display:flex;align-items:center;gap:5px;padding:4px 0;border-bottom:1px solid var(--border-dim);}
+  .skill-row:last-child{border-bottom:none;}
+  .skill-name{font-size:0.72rem;font-weight:500;color:var(--text-primary);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .skill-dots{display:flex;gap:3px;flex-shrink:0;}
+  .skill-dot{width:8px;height:8px;border-radius:50%;border:1px solid var(--text-dim);background:transparent;cursor:pointer;transition:all 0.2s;}
+  .skill-dot.filled{background:var(--accent-primary);border-color:var(--accent-primary);box-shadow:0 0 5px rgba(0,229,255,0.6);}
+  .skill-dot:hover{border-color:var(--accent-primary);}
+  .skill-xp-input{background:rgba(0,0,0,0.4);border:1px solid var(--border-dim);color:var(--accent-yellow);font-family:'Share Tech Mono',monospace;font-size:0.62rem;width:40px;padding:2px 3px;border-radius:2px;outline:none;text-align:right;flex-shrink:0;}
+  .skill-del-btn{background:transparent;border:none;color:var(--text-dim);font-size:0.65rem;cursor:pointer;padding:0 2px;line-height:1;transition:color 0.2s;flex-shrink:0;}
+  .skill-del-btn:hover{color:var(--accent-red);}
+  .add-skill-row{display:flex;gap:4px;margin-top:5px;}
+
+  /* QUESTS */
+  .quest-item{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border-dim);cursor:pointer;transition:all 0.2s;user-select:none;}
+  .quest-item:last-child{border-bottom:none;}
+  .quest-item:hover{padding-left:3px;}
+  .quest-check{width:13px;height:13px;border:1px solid var(--text-dim);border-radius:2px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all 0.2s;font-size:0.5rem;color:var(--bg-dark);}
+  .quest-item.done .quest-check{background:var(--accent-green);border-color:var(--accent-green);}
+  .quest-item.done .quest-label{color:var(--text-dim);text-decoration:line-through;}
+  .quest-label{font-size:0.76rem;font-weight:500;color:var(--text-primary);flex:1;transition:color 0.2s;}
+  .quest-xp{font-family:'Share Tech Mono',monospace;font-size:0.58rem;color:var(--accent-yellow);flex-shrink:0;}
+  .quest-del{background:transparent;border:none;color:var(--text-dim);font-size:0.62rem;cursor:pointer;padding:0 1px;transition:color 0.2s;flex-shrink:0;}
+  .quest-del:hover{color:var(--accent-red);}
+  .quest-add-form{display:flex;gap:4px;margin-top:7px;}
+  .quest-add-input{background:rgba(0,0,0,0.4);border:1px solid var(--border-dim);color:var(--text-primary);font-family:'Rajdhani',sans-serif;font-size:0.73rem;font-weight:500;padding:3px 6px;border-radius:2px;outline:none;flex:1;}
+  .quest-add-input:focus{border-color:var(--accent-primary);}
+  .quest-xp-add{background:rgba(0,0,0,0.4);border:1px solid var(--border-dim);color:var(--accent-yellow);font-family:'Share Tech Mono',monospace;font-size:0.68rem;padding:3px 4px;border-radius:2px;outline:none;width:42px;text-align:center;}
+
+  /* BUFFS */
+  .buff-pill{display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:2px;font-size:0.68rem;font-weight:600;cursor:pointer;transition:all 0.2s;border:1px solid transparent;opacity:0.5;}
+  .buff-pill.active{opacity:1;}
+  .buff-pill.buff{border-color:rgba(57,255,20,0.3);background:rgba(57,255,20,0.08);color:var(--accent-green);}
+  .buff-pill.buff.active{background:rgba(57,255,20,0.18);box-shadow:0 0 10px rgba(57,255,20,0.2);}
+  .buff-pill.debuff{border-color:rgba(255,59,59,0.3);background:rgba(255,59,59,0.08);color:var(--accent-red);}
+  .buff-pill.debuff.active{background:rgba(255,59,59,0.18);box-shadow:0 0 10px rgba(255,59,59,0.2);}
+
+  /* TABLE */
+  .rpg-table{width:100%;border-collapse:collapse;}
+  .rpg-table th{font-family:'Share Tech Mono',monospace;font-size:0.58rem;letter-spacing:0.1em;color:var(--text-muted);text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--border-glow);text-align:left;}
+  .rpg-table td{padding:5px 8px;font-size:0.75rem;border-bottom:1px solid var(--border-dim);vertical-align:middle;}
+  .rpg-table tr:last-child td{border-bottom:none;}
+  .rpg-table tr:hover td{background:rgba(0,229,255,0.03);}
+  .rpg-table td input{background:transparent;border:none;color:var(--text-primary);font-family:'Rajdhani',sans-serif;font-size:0.75rem;font-weight:500;width:100%;outline:none;padding:0;}
+  .rpg-table td input:focus{border-bottom:1px solid var(--accent-primary);}
+  .rpg-table .xp-cell{color:var(--accent-yellow);font-family:'Share Tech Mono',monospace;font-size:0.68rem;text-align:right;}
+
+  /* BOSS */
+  .boss-card{background:rgba(0,0,0,0.3);border:1px solid var(--border-dim);border-radius:3px;padding:9px 11px;margin-bottom:7px;position:relative;}
+  .boss-card:last-child{margin-bottom:0;}
+  .boss-progress{height:7px;background:rgba(0,0,0,0.5);border:1px solid var(--border-dim);border-radius:2px;overflow:hidden;margin-top:6px;}
+  .boss-fill{height:100%;background:linear-gradient(90deg,rgba(255,215,0,0.5),var(--accent-yellow));border-radius:2px;transition:width 0.5s ease;}
+  .boss-del-btn{position:absolute;top:6px;right:8px;background:transparent;border:none;color:var(--text-dim);font-size:0.68rem;cursor:pointer;transition:color 0.2s;}
+  .boss-del-btn:hover{color:var(--accent-red);}
+
+  /* INVENTORY */
+  .inv-input{background:rgba(0,0,0,0.3);border:none;border-bottom:1px solid var(--border-dim);color:var(--text-primary);font-family:'Rajdhani',sans-serif;font-size:0.75rem;font-weight:500;padding:3px 0;width:100%;outline:none;transition:border-color 0.2s;}
+  .inv-input:focus{border-color:var(--accent-primary);}
+  .inv-label{font-size:0.58rem;color:var(--text-muted);font-family:'Share Tech Mono',monospace;letter-spacing:0.07em;text-transform:uppercase;margin-bottom:2px;margin-top:7px;}
+  .inv-section-title{font-family:'Orbitron',monospace;font-size:0.56rem;letter-spacing:0.18em;padding:5px 0 3px;border-bottom:1px solid var(--border-glow);margin-bottom:2px;text-transform:uppercase;}
+
+  /* ALLY */
+  .ally-card{background:rgba(0,0,0,0.3);border:1px solid var(--border-dim);border-radius:3px;padding:8px 10px;display:flex;align-items:flex-start;gap:9px;position:relative;}
+  .ally-avatar{width:32px;height:32px;border-radius:50%;background:radial-gradient(circle,rgba(191,95,255,0.3),rgba(0,0,0,0.8));border:1px solid rgba(191,95,255,0.4);display:flex;align-items:center;justify-content:center;font-size:0.85rem;flex-shrink:0;margin-top:2px;}
+  .ally-type-badge{font-family:'Share Tech Mono',monospace;font-size:0.52rem;letter-spacing:0.08em;padding:1px 5px;border-radius:1px;text-transform:uppercase;flex-shrink:0;}
+  .ally-type-ally{background:rgba(0,229,255,0.12);color:var(--accent-primary);border:1px solid rgba(0,229,255,0.3);}
+  .ally-type-npc{background:rgba(191,95,255,0.12);color:var(--accent-purple);border:1px solid rgba(191,95,255,0.3);}
+  .trust-bar{height:4px;background:rgba(0,0,0,0.4);border-radius:2px;overflow:hidden;flex:1;cursor:pointer;}
+  .trust-fill{height:100%;background:linear-gradient(90deg,var(--accent-purple),#e0b0ff);border-radius:2px;transition:width 0.3s ease;}
+  .ally-del-btn{position:absolute;top:6px;right:8px;background:transparent;border:none;color:var(--text-dim);font-size:0.62rem;cursor:pointer;transition:color 0.2s;}
+  .ally-del-btn:hover{color:var(--accent-red);}
+  .ally-input{background:transparent;border:none;border-bottom:1px solid transparent;color:var(--text-primary);font-family:'Rajdhani',sans-serif;font-weight:600;font-size:0.8rem;outline:none;transition:border-color 0.2s;width:100%;}
+  .ally-input:focus{border-bottom-color:var(--accent-primary);}
+  .ally-sub-input{background:transparent;border:none;color:var(--text-muted);font-family:'Rajdhani',sans-serif;font-size:0.7rem;outline:none;width:100%;padding:0;}
+  .ally-sub-input::placeholder{color:var(--text-dim);}
+
+  /* METRIC */
+  .metric-box{background:rgba(0,0,0,0.3);border:1px solid var(--border-dim);border-radius:3px;padding:9px 10px;text-align:center;}
+  .metric-num{font-family:'Orbitron',monospace;font-size:1.2rem;font-weight:700;color:var(--accent-primary);line-height:1;}
+  .metric-lbl{font-size:0.58rem;color:var(--text-muted);font-family:'Share Tech Mono',monospace;letter-spacing:0.07em;text-transform:uppercase;margin-top:3px;}
+
+  /* OBJECTIVES */
+  .objective-input{background:rgba(0,0,0,0.3);border:1px solid var(--border-dim);color:var(--text-primary);font-family:'Rajdhani',sans-serif;font-size:0.75rem;font-weight:500;padding:4px 7px;border-radius:2px;width:100%;outline:none;transition:border-color 0.2s;}
+  .objective-input:focus{border-color:var(--accent-primary);background:rgba(0,229,255,0.03);}
+  .objective-label{font-size:0.62rem;color:var(--text-muted);font-family:'Share Tech Mono',monospace;letter-spacing:0.07em;text-transform:uppercase;margin-bottom:3px;}
+  .obj-tab-bar{display:flex;gap:3px;margin-bottom:10px;}
+  .obj-tab{font-family:'Share Tech Mono',monospace;font-size:0.58rem;letter-spacing:0.08em;padding:3px 9px;border-radius:2px;border:1px solid var(--border-dim);background:transparent;color:var(--text-muted);cursor:pointer;transition:all 0.2s;text-transform:uppercase;}
+  .obj-tab:hover{border-color:var(--accent-primary);color:var(--accent-primary);}
+  .obj-tab.active{background:rgba(0,229,255,0.12);border-color:var(--accent-primary);color:var(--accent-primary);}
+  .obj-panel{display:none;} .obj-panel.active{display:block;}
+
+  /* CONSISTENCY */
+  .consistency-ring{position:relative;width:78px;height:78px;flex-shrink:0;}
+  .consistency-ring svg{transform:rotate(-90deg);}
+  .ring-bg{fill:none;stroke:rgba(0,229,255,0.08);stroke-width:6;}
+  .ring-fg{fill:none;stroke:var(--accent-primary);stroke-width:6;stroke-linecap:round;stroke-dasharray:220;stroke-dashoffset:44;filter:drop-shadow(0 0 4px rgba(0,229,255,0.5));transition:stroke-dashoffset 1s ease;}
+  .ring-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .ring-pct{font-family:'Orbitron',monospace;font-size:0.95rem;font-weight:700;color:var(--accent-primary);line-height:1;}
+
+  /* MISC */
+  .add-row-btn{background:transparent;border:1px dashed var(--text-dim);color:var(--text-dim);font-family:'Share Tech Mono',monospace;font-size:0.62rem;letter-spacing:0.1em;padding:5px 10px;border-radius:2px;cursor:pointer;transition:all 0.2s;width:100%;margin-top:5px;}
+  .add-row-btn:hover{border-color:var(--accent-primary);color:var(--accent-primary);}
+  .rpg-badge{font-family:'Share Tech Mono',monospace;font-size:0.52rem;letter-spacing:0.08em;padding:1px 5px;border-radius:1px;text-transform:uppercase;}
+  .badge-low{background:rgba(57,255,20,0.15);color:var(--accent-green);border:1px solid rgba(57,255,20,0.3);}
+  .badge-med{background:rgba(255,215,0,0.15);color:var(--accent-yellow);border:1px solid rgba(255,215,0,0.3);}
+  .badge-high{background:rgba(255,59,59,0.15);color:var(--accent-red);border:1px solid rgba(255,59,59,0.3);}
+  .rpg-select{background:rgba(0,0,0,0.5);border:1px solid var(--border-glow);color:var(--text-primary);font-family:'Share Tech Mono',monospace;font-size:0.67rem;padding:3px 5px;border-radius:2px;outline:none;cursor:pointer;}
+  .rpg-select:focus{border-color:var(--accent-primary);}
+  @media(max-width:576px){.hud-header{padding:12px 16px;}.hud-title{font-size:1rem;}}
+</style>
+</head>
+<body>
+
+<div class="hud-header">
+  <div class="hud-title">⬡ LIFE RPG</div>
+  <div class="hud-clock">──── WEEKLY CONTROL PANEL ────</div>
+  <span id="live-clock" class="hud-clock"></span>
+</div>
+
+<div class="container-fluid px-3 px-md-4 py-3" style="position:relative;z-index:1;">
+
+  <!-- ROW 1: PROFILE + ATTRIBUTES + BASE STATS + WHEEL OF LIFE + XP SUMMARY -->
+  <div class="row g-3 mb-3">
+
+    <!-- PLAYER PROFILE -->
+    <div class="col-xl-2 col-md-4">
+      <div class="panel h-100">
+        <div class="panel-header"><i class="bi bi-person-fill"></i> PLAYER PROFILE</div>
+        <div class="panel-body">
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <div class="player-avatar">⚔️</div>
+            <div style="flex:1;">
+              <div class="stat-label mb-1">HANDLE</div>
+              <input type="text" class="player-name-input" placeholder="YOUR NAME" id="playerName">
+              <div class="mt-1"><input type="text" class="player-name-input" placeholder="CLASS" id="playerClass" style="font-size:0.65rem;font-family:'Share Tech Mono',monospace;color:var(--text-muted);"></div>
+            </div>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6"><div class="stat-label">LEVEL</div><div class="stat-value" id="playerLevel">1</div></div>
+            <div class="col-6"><div class="stat-label">TOTAL XP</div><div class="stat-value" id="totalXpDisplay">0</div></div>
+          </div>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="stat-label">XP TO NEXT LEVEL</span>
+              <span style="font-family:'Share Tech Mono',monospace;font-size:0.58rem;color:var(--accent-yellow);" id="xpFraction">0/1000</span>
+            </div>
+            <div class="xp-bar-wrap"><div class="xp-bar-fill" id="xpBar" style="width:0%"></div></div>
+          </div>
+          <div>
+            <div class="stat-label mb-1">CURRENT ZONE</div>
+            <div class="d-flex gap-1 flex-wrap">
+              <span class="zone-badge zone-comfort" onclick="setZone('comfort')">Comfort</span>
+              <span class="zone-badge zone-growth" onclick="setZone('growth')">Growth</span>
+              <span class="zone-badge zone-chaos" onclick="setZone('chaos')">Chaos</span>
+              <span class="zone-badge zone-toxic" onclick="setZone('toxic')">Toxic</span>
+            </div>
+            <div id="zoneIndicator" class="mt-2" style="font-family:'Share Tech Mono',monospace;font-size:0.6rem;color:var(--text-dim);">[ NO ZONE SELECTED ]</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRIMARY ATTRIBUTES -->
+    <div class="col-xl-2 col-md-4">
+      <div class="panel h-100">
+        <div class="panel-header"><i class="bi bi-bar-chart-fill"></i> ATTRIBUTES</div>
+        <div class="panel-body">
+          <div id="attributeList"></div>
+          <div class="mt-3 pt-2" style="border-top:1px solid var(--border-dim);">
+            <div class="stat-label mb-1">ADJUST</div>
+            <select class="rpg-select w-100 mb-2" id="attrSelect">
+              <option value="hp">HP – Health</option><option value="ep">EP – Energy</option>
+              <option value="fp">FP – Focus</option><option value="rp">RP – Reputation</option>
+              <option value="wp">WP – Wealth</option>
+            </select>
+            <input type="range" class="form-range" id="attrSlider" min="0" max="100" value="70" style="accent-color:var(--accent-primary);">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BASE STATS -->
+    <div class="col-xl-2 col-md-4">
+      <div class="panel h-100">
+        <div class="panel-header"><i class="bi bi-shield-fill"></i> BASE STATS <span style="margin-left:auto;font-size:0.52rem;color:var(--text-dim);">QUARTERLY</span></div>
+        <div class="panel-body" id="baseStatsList"></div>
+      </div>
+    </div>
+
+    <!-- WHEEL OF LIFE -->
+    <div class="col-xl-3 col-md-6">
+      <div class="panel h-100">
+        <div class="panel-header"><i class="bi bi-circle-half"></i> WHEEL OF LIFE <span style="margin-left:auto;font-size:0.5rem;color:var(--text-dim);">8 SPOKES · /10</span></div>
+        <div class="panel-body" id="wheelOfLife"></div>
+      </div>
+    </div>
+
+    <!-- XP SUMMARY -->
+    <div class="col-xl-3 col-md-6">
+      <div class="panel h-100">
+        <div class="panel-header"><i class="bi bi-lightning-fill"></i> XP SUMMARY</div>
+        <div class="panel-body">
+          <div class="row g-2 mb-3">
+            <div class="col-6"><div class="metric-box"><div class="metric-num" id="weeklyXp">0</div><div class="metric-lbl">Weekly XP</div></div></div>
+            <div class="col-6"><div class="metric-box"><div class="metric-num" id="monthlyXp">0</div><div class="metric-lbl">Monthly XP</div></div></div>
+            <div class="col-6"><div class="metric-box"><div class="metric-num" id="deepWorkHrs">0</div><div class="metric-lbl">Deep Work Hrs</div></div></div>
+            <div class="col-6"><div class="metric-box"><div class="metric-num" id="workoutsCount">0</div><div class="metric-lbl">Workouts</div></div></div>
+          </div>
+          <div class="mb-2"><div class="objective-label">WEEKLY TARGET</div><input type="number" class="objective-input" id="weeklyTarget" value="500" placeholder="500 XP"></div>
+          <div class="mb-2"><div class="objective-label">MONTHLY TARGET</div><input type="number" class="objective-input" id="monthlyTarget" value="2000" placeholder="2000 XP"></div>
+          <div style="font-family:'Share Tech Mono',monospace;font-size:0.58rem;color:var(--text-muted);border-top:1px solid var(--border-dim);padding-top:7px;margin-top:7px;line-height:1.8;">
+            1h Deep Work = <span style="color:var(--accent-yellow);">10 XP</span> &nbsp;·&nbsp;
+            Workout = <span style="color:var(--accent-yellow);">15 XP</span> &nbsp;·&nbsp;
+            Public Exposure = <span style="color:var(--accent-yellow);">25 XP</span> &nbsp;·&nbsp;
+            High Difficulty = <span style="color:var(--accent-yellow);">50+ XP</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 2: XP LOG + SKILL TREE -->
+  <div class="row g-3 mb-3">
+    <div class="col-xl-5 col-md-6">
+      <div class="panel h-100">
+        <div class="panel-header"><i class="bi bi-calendar3"></i> DAILY XP LOG</div>
+        <div class="panel-body" style="padding:0;">
+          <table class="rpg-table">
+            <thead><tr><th>DAY</th><th>DEEP WORK HRS</th><th>TRAINING</th><th>SKILL PRACTICE</th><th style="text-align:right;">TOTAL XP</th></tr></thead>
+            <tbody id="xpTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-xl-7 col-md-6">
+      <div class="panel h-100">
+        <div class="panel-header"><i class="bi bi-diagram-3-fill"></i> SKILL TREE PROGRESS</div>
+        <div class="panel-body"><div class="row g-3" id="skillTreeGrid"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 3: DAILY QUESTS + WEEKLY QUESTS + STATUS EFFECTS + BOSS BATTLES -->
+  <div class="row g-3 mb-3">
+
+    <div class="col-xl-3 col-md-4">
+      <div class="panel h-100">
+        <div class="panel-header"><i class="bi bi-check2-square"></i> DAILY QUESTS</div>
+        <div class="panel-body">
+          <div id="dailyQuests"></div>
+          <div class="quest-add-form">
+            <input type="text" class="quest-add-input" id="dq-label" placeholder="New daily quest...">
+            <input type="number" class="quest-xp-add" id="dq-xp" value="10" min="1">
+            <button class="add-row-btn" style="width:auto;margin:0;padding:3px 8px;" onclick="addQuest('daily')">+</button>
+          </div>
+          <div class="mt-3 pt-2" style="border-top:1px solid var(--border-dim);">
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="stat-label">COMPLETION</span>
+              <span id="dailyRate" style="font-family:'Orbitron',monospace;font-size:0.8rem;color:var(--accent-green);">0%</span>
+            </div>
+            <div class="xp-bar-wrap mt-1"><div id="dailyFill" class="xp-bar-fill" style="width:0%;background:linear-gradient(90deg,rgba(57,255,20,0.6),var(--accent-green));"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-3 col-md-4">
+      <div class="panel h-100">
+        <div class="panel-header"><i class="bi bi-list-check"></i> WEEKLY QUESTS</div>
+        <div class="panel-body">
+          <div id="weeklyQuests"></div>
+          <div class="quest-add-form">
+            <input type="text" class="quest-add-input" id="wq-label" placeholder="New weekly quest...">
+            <input type="number" class="quest-xp-add" id="wq-xp" value="20" min="1">
+            <button class="add-row-btn" style="width:auto;margin:0;padding:3px 8px;" onclick="addQuest('weekly')">+</button>
+          </div>
+          <div class="mt-3 pt-2" style="border-top:1px solid var(--border-dim);">
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="stat-label">COMPLETION</span>
+              <span id="weeklyRate" style="font-family:'Orbitron',monospace;font-size:0.8rem;color:var(--accent-primary);">0%</span>
+            </div>
+            <div class="xp-bar-wrap mt-1"><div id="weeklyFill" class="xp-bar-fill" style="width:0%;"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-6 col-md-4">
+      <div class="row g-3 h-100">
+        <div class="col-12">
+          <div class="panel">
+            <div class="panel-header"><i class="bi bi-activity"></i> STATUS EFFECTS</div>
+            <div class="panel-body">
+              <div class="row g-2">
+                <div class="col-6"><div class="stat-label mb-2">⬆ BUFFS</div><div class="d-flex flex-wrap gap-2" id="buffList"></div></div>
+                <div class="col-6"><div class="stat-label mb-2">⬇ DEBUFFS</div><div class="d-flex flex-wrap gap-2" id="debuffList"></div></div>
+              </div>
+              <div class="mt-2 pt-2" style="border-top:1px solid var(--border-dim);">
+                <div class="objective-label">MITIGATION ACTION</div>
+                <input type="text" class="objective-input" placeholder="e.g. 5-min walk, deep breathing..." id="mitigationInput">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12">
+          <div class="panel">
+            <div class="panel-header">
+              <i class="bi bi-trophy-fill"></i> MONTHLY BOSS BATTLES
+              <button onclick="addBoss()" style="margin-left:auto;background:transparent;border:1px dashed var(--text-dim);color:var(--text-dim);font-family:'Share Tech Mono',monospace;font-size:0.58rem;padding:2px 8px;border-radius:2px;cursor:pointer;transition:all 0.2s;" onmouseover="this.style.borderColor='var(--accent-yellow)';this.style.color='var(--accent-yellow)';" onmouseout="this.style.borderColor='var(--text-dim)';this.style.color='var(--text-dim)';">+ ADD BOSS</button>
+            </div>
+            <div class="panel-body" style="max-height:200px;overflow-y:auto;" id="bossContainer"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 4: INVENTORY + ALLIES & NPC + ANALYTICS -->
+  <div class="row g-3 mb-3">
+
+    <!-- INVENTORY -->
+    <div class="col-xl-3 col-md-6">
+      <div class="panel h-100">
+        <div class="panel-header"><i class="bi bi-bag-fill"></i> INVENTORY</div>
+        <div class="panel-body" style="max-height:500px;overflow-y:auto;">
+          <div class="inv-section-title" style="color:var(--accent-primary);">⚙ PHYSICAL ITEMS</div>
+          <div class="inv-label">Books</div><input type="text" class="inv-input" placeholder="e.g. Atomic Habits, 48 Laws of Power...">
+          <div class="inv-label">Certificates</div><input type="text" class="inv-input" placeholder="e.g. Bar Cert, IELTS...">
+          <div class="inv-label">Devices</div><input type="text" class="inv-input" placeholder="e.g. Laptop, Tablet, Phone...">
+          <div class="inv-label">Professional Tools</div><input type="text" class="inv-input" placeholder="e.g. Legal software, scanner...">
+          <div class="inv-label">Fitness Tools</div><input type="text" class="inv-input" placeholder="e.g. Resistance bands, weights...">
+          <div class="inv-label">Clothing (Professional Gear)</div><input type="text" class="inv-input" placeholder="e.g. Suit, court attire...">
+
+          <div class="inv-section-title mt-3" style="color:var(--accent-purple);">⬡ INTANGIBLE ITEMS</div>
+          <div class="inv-label">Knowledge Certificates</div><input type="text" class="inv-input" placeholder="e.g. Online certs, workshops...">
+          <div class="inv-label">Reputation Tokens</div><input type="text" class="inv-input" placeholder="e.g. Published articles, awards...">
+          <div class="inv-label">Trust Capital</div><input type="text" class="inv-input" placeholder="e.g. Mentor endorsements...">
+          <div class="inv-label">Network Connections (Active)</div><input type="number" class="inv-input" placeholder="0" min="0">
+
+          <div class="inv-section-title mt-3" style="color:var(--accent-yellow);">💰 FINANCIAL INVENTORY</div>
+          <div class="row g-2 mt-1">
+            <div class="col-6"><div class="inv-label">Cash</div><input type="text" class="inv-input" placeholder="$0"></div>
+            <div class="col-6"><div class="inv-label">Investments</div><input type="text" class="inv-input" placeholder="$0"></div>
+            <div class="col-12"><div class="inv-label">Liabilities</div><input type="text" class="inv-input" placeholder="$0" style="color:var(--accent-red);"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALLIES & NPC -->
+    <div class="col-xl-3 col-md-6">
+      <div class="panel h-100">
+        <div class="panel-header"><i class="bi bi-people-fill"></i> ALLIES &amp; NPC</div>
+        <div class="panel-body">
+          <div id="allyList" class="d-flex flex-column gap-2"></div>
+          <button class="add-row-btn" onclick="addAlly('ally')">+ ADD ALLY</button>
+          <button class="add-row-btn" style="border-color:rgba(191,95,255,0.35);color:rgba(191,95,255,0.65);" onmouseover="this.style.borderColor='var(--accent-purple)';this.style.color='var(--accent-purple)';" onmouseout="this.style.borderColor='rgba(191,95,255,0.35)';this.style.color='rgba(191,95,255,0.65)';" onclick="addAlly('npc')">+ ADD NPC</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PERFORMANCE ANALYTICS -->
+    <div class="col-xl-6 col-md-12">
+      <div class="panel h-100">
+        <div class="panel-header"><i class="bi bi-graph-up-arrow"></i> PERFORMANCE ANALYTICS</div>
+        <div class="panel-body">
+          <div class="row g-2 mb-3">
+            <div class="col-6 col-sm-3"><div class="metric-box"><div class="metric-num" id="ana-xp">0</div><div class="metric-lbl">XP Gained</div></div></div>
+            <div class="col-6 col-sm-3"><div class="metric-box"><div class="metric-num" id="ana-dw">0</div><div class="metric-lbl">Deep Work Hrs</div></div></div>
+            <div class="col-6 col-sm-3"><div class="metric-box"><div class="metric-num" id="ana-wo">0</div><div class="metric-lbl">Workouts</div></div></div>
+            <div class="col-6 col-sm-3"><div class="metric-box"><div class="metric-num" id="ana-sk">0</div><div class="metric-lbl">Skills Improved</div></div></div>
+          </div>
+          <div class="row g-2">
+            <div class="col-4"><div class="objective-label">MONEY EARNED</div><input type="text" class="objective-input" placeholder="$0" id="anaEarned"></div>
+            <div class="col-4"><div class="objective-label">FAILURES LOGGED</div><input type="number" class="objective-input" placeholder="0" id="anaFail" min="0"></div>
+            <div class="col-4"><div class="objective-label">LESSONS EXTRACTED</div><input type="number" class="objective-input" placeholder="0" id="anaLesson" min="0"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGBOOK / NOTES -->
+<div class="row g-3 mb-3">
+  <div class="col-12">
+    <div class="panel">
+      <div class="panel-header"><i class="bi bi-journal-text"></i> LOGBOOK &amp; NOTES</div>
+      <div class="panel-body">
+        <div class="row g-3">
+
+          <!-- Quick Note Entry -->
+          <div class="col-xl-4">
+            <div class="stat-label mb-2">NEW ENTRY</div>
+            <div class="d-flex gap-2 mb-2">
+              <input type="text" class="objective-input" id="log-title" placeholder="Entry title...">
+              <select class="rpg-select flex-shrink-0" id="log-tag">
+                <option value="📌 General">📌 General</option>
+                <option value="💡 Idea">💡 Idea</option>
+                <option value="⚠️ Warning">⚠️ Warning</option>
+                <option value="✅ Win">✅ Win</option>
+                <option value="🔥 Insight">🔥 Insight</option>
+                <option value="📖 Learning">📖 Learning</option>
+              </select>
+            </div>
+            <textarea id="log-body" rows="5"
+              style="width:100%;background:rgba(0,0,0,0.3);border:1px solid var(--border-glow);color:var(--text-primary);font-family:'Rajdhani',sans-serif;font-size:0.78rem;font-weight:500;padding:7px 10px;border-radius:2px;outline:none;resize:vertical;transition:border-color 0.2s;line-height:1.6;"
+              placeholder="Write your note, reflection, insight, or observation..."
+              onfocus="this.style.borderColor='var(--accent-primary)'" onblur="this.style.borderColor='var(--border-glow)'"></textarea>
+            <button onclick="addLogEntry()"
+              style="margin-top:8px;width:100%;background:rgba(0,229,255,0.06);border:1px solid var(--accent-primary);color:var(--accent-primary);font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:0.2em;padding:7px;border-radius:2px;cursor:pointer;transition:all 0.2s;"
+              onmouseover="this.style.background='rgba(0,229,255,0.14)'" onmouseout="this.style.background='rgba(0,229,255,0.06)'">
+              + COMMIT LOG ENTRY
+            </button>
+          </div>
+
+          <!-- Log Feed -->
+          <div class="col-xl-8">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div class="stat-label">LOG FEED</div>
+              <div class="d-flex gap-2">
+                <input type="text" id="log-search" class="objective-input" placeholder="Search entries..." style="width:160px;padding:3px 8px;font-size:0.7rem;" oninput="renderLog()">
+                <select class="rpg-select" id="log-filter" onchange="renderLog()">
+                  <option value="">All Tags</option>
+                  <option value="📌 General">📌 General</option>
+                  <option value="💡 Idea">💡 Idea</option>
+                  <option value="⚠️ Warning">⚠️ Warning</option>
+                  <option value="✅ Win">✅ Win</option>
+                  <option value="🔥 Insight">🔥 Insight</option>
+                  <option value="📖 Learning">📖 Learning</option>
+                </select>
+              </div>
+            </div>
+            <div id="logFeed" style="max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;"></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <!-- ROW 5: FAILURE LOG + OBJECTIVES + CONSISTENCY -->
+  <div class="row g-3 mb-3">
+
+    <div class="col-xl-5">
+      <div class="panel h-100">
+        <div class="panel-header"><i class="bi bi-exclamation-triangle-fill"></i> FAILURE LOG</div>
+        <div class="panel-body" style="padding:0;">
+          <table class="rpg-table">
+            <thead><tr><th>EVENT</th><th>CAUSE</th><th>SKILL GAP</th><th>ADJUSTMENT</th></tr></thead>
+            <tbody id="failureBody">
+              <tr><td><input type="text" placeholder="What failed..."></td><td><input type="text" placeholder="Root cause..."></td><td><input type="text" placeholder="Gap identified..."></td><td><input type="text" placeholder="Fix..."></td></tr>
+            </tbody>
+          </table>
+          <button class="add-row-btn" onclick="addFailureRow()" style="border-radius:0 0 4px 4px;">+ LOG FAILURE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LONG-TERM OBJECTIVES with TABS -->
+    <div class="col-xl-4">
+      <div class="panel h-100">
+        <div class="panel-header"><i class="bi bi-bullseye"></i> LONG-TERM OBJECTIVES</div>
+        <div class="panel-body">
+          <div class="obj-tab-bar">
+            <button class="obj-tab active" onclick="switchObjTab('1y',this)">1 YR</button>
+            <button class="obj-tab" onclick="switchObjTab('3y',this)">3 YR</button>
+            <button class="obj-tab" onclick="switchObjTab('5y',this)">5 YR</button>
+            <button class="obj-tab" onclick="switchObjTab('10y',this)">10 YR</button>
+          </div>
+
+          <div class="obj-panel active" id="obj-1y">
+            <div class="row g-2">
+              <div class="col-6"><div class="objective-label">LEVEL TARGET</div><input type="text" class="objective-input" placeholder="e.g. Level 10"></div>
+              <div class="col-6"><div class="objective-label">INCOME TARGET</div><input type="text" class="objective-input" placeholder="e.g. $80K / yr"></div>
+              <div class="col-6"><div class="objective-label">SKILL MASTERY</div><input type="text" class="objective-input" placeholder="e.g. Legal Drafting L5"></div>
+              <div class="col-6"><div class="objective-label">HEALTH BENCHMARK</div><input type="text" class="objective-input" placeholder="e.g. Run 5K in 25min"></div>
+              <div class="col-12"><div class="objective-label">KEY MILESTONE</div><input type="text" class="objective-input" placeholder="e.g. Pass Bar Exam"></div>
+            </div>
+          </div>
+
+          <div class="obj-panel" id="obj-3y">
+            <div class="row g-2">
+              <div class="col-6"><div class="objective-label">CAREER POSITION</div><input type="text" class="objective-input" placeholder="e.g. Junior Associate"></div>
+              <div class="col-6"><div class="objective-label">INCOME TARGET</div><input type="text" class="objective-input" placeholder="e.g. $120K / yr"></div>
+              <div class="col-6"><div class="objective-label">SKILL MASTERY</div><input type="text" class="objective-input" placeholder="e.g. Negotiation L4"></div>
+              <div class="col-6"><div class="objective-label">FINANCIAL STATUS</div><input type="text" class="objective-input" placeholder="e.g. $50K saved"></div>
+              <div class="col-12"><div class="objective-label">KEY MILESTONE</div><input type="text" class="objective-input" placeholder="e.g. Publish first article"></div>
+            </div>
+          </div>
+
+          <div class="obj-panel" id="obj-5y">
+            <div class="row g-2">
+              <div class="col-6"><div class="objective-label">DOMAIN MASTERY</div><input type="text" class="objective-input" placeholder="e.g. Top 5% in Law"></div>
+              <div class="col-6"><div class="objective-label">FINANCIAL STATUS</div><input type="text" class="objective-input" placeholder="e.g. $300K Net Worth"></div>
+              <div class="col-6"><div class="objective-label">REPUTATION INDEX</div><input type="text" class="objective-input" placeholder="e.g. Industry Known"></div>
+              <div class="col-6"><div class="objective-label">CONTRIBUTION SCORE</div><input type="text" class="objective-input" placeholder="e.g. 5 Published Works"></div>
+              <div class="col-12"><div class="objective-label">KEY MILESTONE</div><input type="text" class="objective-input" placeholder="e.g. Lead a legal team"></div>
+            </div>
+          </div>
+
+          <div class="obj-panel" id="obj-10y">
+            <div class="row g-2">
+              <div class="col-6"><div class="objective-label">LEGACY TITLE</div><input type="text" class="objective-input" placeholder="e.g. Senior Partner"></div>
+              <div class="col-6"><div class="objective-label">FINANCIAL FREEDOM</div><input type="text" class="objective-input" placeholder="e.g. $1M+ Net Worth"></div>
+              <div class="col-6"><div class="objective-label">IMPACT SCORE</div><input type="text" class="objective-input" placeholder="e.g. 1000 lives helped"></div>
+              <div class="col-6"><div class="objective-label">REPUTATION</div><input type="text" class="objective-input" placeholder="e.g. Nationally Known"></div>
+              <div class="col-12"><div class="objective-label">ULTIMATE VISION</div><input type="text" class="objective-input" placeholder="e.g. Found a legal aid organization..."></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONSISTENCY SCORE -->
+    <div class="col-xl-3">
+      <div class="panel h-100">
+        <div class="panel-header"><i class="bi bi-award-fill"></i> CONSISTENCY SCORE</div>
+        <div class="panel-body d-flex flex-column align-items-center justify-content-center" style="gap:14px;">
+          <div class="consistency-ring">
+            <svg viewBox="0 0 80 80" width="78" height="78">
+              <circle class="ring-bg" cx="40" cy="40" r="35"/>
+              <circle class="ring-fg" id="consistencyRing" cx="40" cy="40" r="35"/>
+            </svg>
+            <div class="ring-label">
+              <div class="ring-pct" id="consistencyPct">80%</div>
+              <div style="font-family:'Share Tech Mono',monospace;font-size:0.48rem;color:var(--text-dim);">TARGET</div>
+            </div>
+          </div>
+          <div style="text-align:center;">
+            <div class="stat-label mb-1">FORMULA</div>
+            <div style="font-family:'Share Tech Mono',monospace;font-size:0.58rem;color:var(--text-muted);line-height:1.6;">Completed ÷ Total × 100</div>
+          </div>
+          <div style="text-align:center;">
+            <div class="stat-label mb-1">CURRENT SCORE</div>
+            <div style="font-family:'Orbitron',monospace;font-size:1.7rem;font-weight:700;color:var(--accent-primary);" id="realConsistency">0%</div>
+          </div>
+          <div id="consistencyStatus" style="font-family:'Share Tech Mono',monospace;font-size:0.62rem;letter-spacing:0.08em;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ══════ STATE ══════ */
+const S = {
+  totalXp: 0,
+  attributes: { hp:70, ep:65, fp:80, rp:50, wp:40 },
+  baseStats: { Strength:6, Endurance:5, Intelligence:7, Wisdom:6, Charisma:5, Discipline:6, 'Emotional Stability':5, Creativity:7 },
+  wheel: [
+    {icon:'⚖️', name:'Career & Purpose',        score:7, color:'#00e5ff'},
+    {icon:'💪', name:'Health & Vitality',        score:6, color:'#39ff14'},
+    {icon:'❤️', name:'Relationships & Love',     score:5, color:'#ff6b9d'},
+    {icon:'💰', name:'Finance & Freedom',        score:5, color:'#ffd700'},
+    {icon:'📚', name:'Learning & Creativity',    score:7, color:'#bf5fff'},
+    {icon:'🌍', name:'Adventure & Experiences',  score:4, color:'#ff8c42'},
+    {icon:'🧘', name:'Inner Peace & Mindfulness',score:5, color:'#00ffcc'},
+    {icon:'🌱', name:'Contribution & Legacy',    score:4, color:'#80ff5a'},
+  ],
+  skills: {
+    Intellectual:[{name:'Legal Drafting',level:1,xp:0},{name:'Research',level:2,xp:0},{name:'Critical Thinking',level:2,xp:0},{name:'Speed Reading',level:1,xp:0}],
+    Social:[{name:'Negotiation',level:1,xp:0},{name:'Leadership',level:2,xp:0},{name:'Public Speaking',level:1,xp:0}],
+    Physical:[{name:'Strength',level:2,xp:0},{name:'Cardio',level:1,xp:0},{name:'Flexibility',level:1,xp:0}],
+    Financial:[{name:'Budgeting',level:2,xp:0},{name:'Investing',level:1,xp:0},{name:'Asset Growth',level:1,xp:0}]
+  },
+  dailyQuests:  [{label:'Exercise',done:false,xp:15},{label:'90 min Deep Work',done:false,xp:10},{label:'Skill Practice',done:false,xp:10},{label:'Reading',done:false,xp:5},{label:'Reflection / Journaling',done:false,xp:5}],
+  weeklyQuests: [{label:'Long-form Writing',done:false,xp:20},{label:'Networking',done:false,xp:25},{label:'Financial Tracking',done:false,xp:10},{label:'Project Milestone',done:false,xp:50}],
+  buffs:   ['Flow State','Discipline Streak','Momentum','Network Boost'],
+  debuffs: ['Procrastination','Burnout','Anxiety','Overconfidence'],
+  activeBuffs:[], activeDebuffs:[],
+  allies: [
+    {name:'Alex R.',  type:'ally', occupation:'Mentor',              how:'University professor', trust:80},
+    {name:'Sam T.',   type:'npc',  occupation:'Accountability Partner',how:'Study group',         trust:65}
+  ],
+  bosses:[{target:'Final Semester Exam',difficulty:'high',prep:20}],
+  xpLog:[{day:'Mon',dw:'',tr:'',sp:'',xp:0},{day:'Tue',dw:'',tr:'',sp:'',xp:0},{day:'Wed',dw:'',tr:'',sp:'',xp:0},{day:'Thu',dw:'',tr:'',sp:'',xp:0},{day:'Fri',dw:'',tr:'',sp:'',xp:0},{day:'Sat',dw:'',tr:'',sp:'',xp:0},{day:'Sun',dw:'',tr:'',sp:'',xp:0}]
+};
+
+/* ── CLOCK ── */
+function tick(){document.getElementById('live-clock').textContent=new Date().toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}).toUpperCase();}
+tick();setInterval(tick,1000);
+
+/* ── XP ── */
+function updateXP(){
+  let t=0;
+  S.xpLog.forEach(r=>t+=(r.xp||0));
+  S.dailyQuests.forEach(q=>{if(q.done)t+=q.xp;});
+  S.weeklyQuests.forEach(q=>{if(q.done)t+=q.xp;});
+  S.totalXp=t;
+  const lv=Math.floor(t/1000)+1, xi=t%1000;
+  document.getElementById('playerLevel').textContent=lv;
+  document.getElementById('totalXpDisplay').textContent=t.toLocaleString();
+  document.getElementById('xpFraction').textContent=xi+'/1000';
+  document.getElementById('xpBar').style.width=(xi/10)+'%';
+  document.getElementById('weeklyXp').textContent=t;
+  document.getElementById('ana-xp').textContent=t;
+  updateConsistency();
+}
+
+/* ── ZONE ── */
+function setZone(z){
+  const lbl={comfort:'COMFORT ZONE',growth:'GROWTH ZONE',chaos:'CHAOS ZONE',toxic:'TOXIC ZONE'};
+  const col={comfort:'var(--accent-green)',growth:'var(--accent-primary)',chaos:'var(--accent-yellow)',toxic:'var(--accent-red)'};
+  const el=document.getElementById('zoneIndicator');
+  el.textContent='[ '+lbl[z]+' ACTIVE ]'; el.style.color=col[z];
+}
+
+/* ── ATTRIBUTES ── */
+const AM={hp:{cls:'attr-hp',color:'var(--accent-red)'},ep:{cls:'attr-ep',color:'var(--accent-yellow)'},fp:{cls:'attr-fp',color:'var(--accent-primary)'},rp:{cls:'attr-rp',color:'var(--accent-purple)'},wp:{cls:'attr-wp',color:'var(--accent-green)'}};
+function renderAttributes(){
+  document.getElementById('attributeList').innerHTML=Object.entries(S.attributes).map(([k,v])=>{
+    const m=AM[k],tr=v>60?'↑':v<40?'↓':'→',tc=v>60?'var(--accent-green)':v<40?'var(--accent-red)':'var(--text-muted)';
+    return `<div class="d-flex align-items-center gap-2 mb-2"><span class="attr-label">${k.toUpperCase()}</span><div class="attr-bar"><div class="attr-fill ${m.cls}" style="width:${v}%;"></div></div><span class="attr-val" style="color:${m.color};">${v}</span><span class="attr-trend" style="color:${tc};">${tr}</span></div>`;
+  }).join('');
+}
+document.getElementById('attrSlider').addEventListener('input',function(){S.attributes[document.getElementById('attrSelect').value]=+this.value;renderAttributes();});
+document.getElementById('attrSelect').addEventListener('change',function(){document.getElementById('attrSlider').value=S.attributes[this.value];});
+
+/* ── BASE STATS ── */
+function renderBaseStats(){
+  document.getElementById('baseStatsList').innerHTML=Object.entries(S.baseStats).map(([s,n])=>{
+    const stars=Array.from({length:10},(_,i)=>`<div class="star ${i<n?'on':''}"></div>`).join('');
+    return `<div class="stat-row"><span class="stat-name">${s}</span><div class="mini-stars">${stars}</div><input type="number" class="stat-score-input" min="1" max="10" value="${n}" onchange="S.baseStats['${s}']=+this.value;renderBaseStats();"></div>`;
+  }).join('');
+}
+
+/* ── WHEEL OF LIFE ── */
+function renderWheel(){
+  document.getElementById('wheelOfLife').innerHTML=S.wheel.map((w,i)=>`
+    <div class="wheel-spoke">
+      <span class="spoke-icon">${w.icon}</span>
+      <span class="spoke-name" title="${w.name}">${w.name}</span>
+      <div class="spoke-bar"><div class="spoke-fill" style="width:${w.score*10}%;background:${w.color};"></div></div>
+      <input type="number" class="spoke-score-input" min="1" max="10" value="${w.score}"
+        style="border-color:${w.color}44;color:${w.color};"
+        onchange="S.wheel[${i}].score=Math.min(10,Math.max(1,+this.value));renderWheel();">
+    </div>`).join('');
+}
+
+/* ── XP TABLE ── */
+function renderXpTable(){
+  document.getElementById('xpTableBody').innerHTML=S.xpLog.map((row,i)=>`
+    <tr>
+      <td style="font-family:'Share Tech Mono',monospace;font-size:0.68rem;color:var(--text-muted);">${row.day}</td>
+      <td><input type="number" min="0" max="24" placeholder="0" value="${row.dw}" onchange="calcRowXP(${i},'dw',this.value)"></td>
+      <td><select class="rpg-select" style="width:100%;" onchange="calcRowXP(${i},'tr',this.value)">
+        <option value="0">None</option><option value="15" ${row.tr=='15'?'selected':''}>Workout (+15)</option><option value="0" ${row.tr=='0'?'selected':''}>Rest</option>
+      </select></td>
+      <td><input type="number" min="0" placeholder="0" value="${row.sp}" onchange="calcRowXP(${i},'sp',this.value)"></td>
+      <td class="xp-cell">${row.xp} XP</td>
+    </tr>`).join('');
+}
+function calcRowXP(i,f,v){
+  S.xpLog[i][f]=v;
+  S.xpLog[i].xp=((+S.xpLog[i].dw||0)*10)+(+S.xpLog[i].tr||0)+((+S.xpLog[i].sp||0)*5);
+  const tdw=S.xpLog.reduce((a,r)=>a+(+r.dw||0),0), two=S.xpLog.filter(r=>r.tr=='15').length;
+  document.getElementById('deepWorkHrs').textContent=tdw; document.getElementById('workoutsCount').textContent=two;
+  document.getElementById('ana-dw').textContent=tdw; document.getElementById('ana-wo').textContent=two;
+  renderXpTable(); updateXP();
+}
+
+/* ── SKILL TREE ── */
+const TC={Intellectual:'var(--accent-primary)',Social:'var(--accent-purple)',Physical:'var(--accent-red)',Financial:'var(--accent-yellow)'};
+function renderSkillTree(){
+  document.getElementById('skillTreeGrid').innerHTML=Object.entries(S.skills).map(([tree,skills])=>`
+    <div class="col-6">
+      <div style="font-family:'Orbitron',monospace;font-size:0.52rem;letter-spacing:0.18em;color:${TC[tree]};margin-bottom:5px;text-transform:uppercase;">${tree} Tree</div>
+      ${skills.map((sk,si)=>`
+        <div class="skill-row">
+          <span class="skill-name" title="${sk.name}">${sk.name}</span>
+          <div class="skill-dots">${Array.from({length:5},(_,di)=>`<div class="skill-dot ${di<sk.level?'filled':''}" onclick="setSkillLv('${tree}',${si},${di+1})"></div>`).join('')}</div>
+          <input type="number" class="skill-xp-input" min="0" placeholder="XP" value="${sk.xp}" onchange="S.skills['${tree}'][${si}].xp=+this.value;countSkills();">
+          <button class="skill-del-btn" onclick="removeSkill('${tree}',${si})" title="Remove">✕</button>
+        </div>`).join('')}
+      <div class="add-skill-row">
+        <input type="text" class="quest-add-input" id="ns-${tree}" placeholder="Add skill...">
+        <button class="add-row-btn" style="width:auto;margin:0;padding:2px 8px;" onclick="addSkill('${tree}')">+</button>
+      </div>
+    </div>`).join('');
+}
+function setSkillLv(t,si,lv){S.skills[t][si].level=lv;renderSkillTree();countSkills();}
+function addSkill(t){const inp=document.getElementById('ns-'+t),n=inp.value.trim();if(!n)return;S.skills[t].push({name:n,level:1,xp:0});renderSkillTree();countSkills();}
+function removeSkill(t,si){S.skills[t].splice(si,1);renderSkillTree();countSkills();}
+function countSkills(){let c=0;Object.values(S.skills).forEach(t=>t.forEach(s=>{if(s.level>1)c++;}));document.getElementById('ana-sk').textContent=c;}
+
+/* ── QUESTS ── */
+function renderQuests(quests,cid,rid,fid){
+  document.getElementById(cid).innerHTML=quests.map((q,i)=>`
+    <div class="quest-item ${q.done?'done':''}" onclick="toggleQuest('${cid}',${i})">
+      <div class="quest-check">${q.done?'✓':''}</div>
+      <span class="quest-label">${q.label}</span>
+      <span class="quest-xp">+${q.xp}xp</span>
+      <button class="quest-del" onclick="event.stopPropagation();removeQuest('${cid}',${i})">✕</button>
+    </div>`).join('');
+  const done=quests.filter(q=>q.done).length, pct=quests.length?Math.round(done/quests.length*100):0;
+  document.getElementById(rid).textContent=pct+'%'; document.getElementById(fid).style.width=pct+'%';
+}
+function toggleQuest(cid,i){
+  if(cid==='dailyQuests'){S.dailyQuests[i].done=!S.dailyQuests[i].done;renderQuests(S.dailyQuests,'dailyQuests','dailyRate','dailyFill');}
+  else{S.weeklyQuests[i].done=!S.weeklyQuests[i].done;renderQuests(S.weeklyQuests,'weeklyQuests','weeklyRate','weeklyFill');}
+  updateXP();
+}
+function addQuest(type){
+  const lel=document.getElementById(type==='daily'?'dq-label':'wq-label'), xel=document.getElementById(type==='daily'?'dq-xp':'wq-xp');
+  const lbl=lel.value.trim(), xp=+xel.value||10; if(!lbl)return;
+  if(type==='daily'){S.dailyQuests.push({label:lbl,done:false,xp});renderQuests(S.dailyQuests,'dailyQuests','dailyRate','dailyFill');}
+  else{S.weeklyQuests.push({label:lbl,done:false,xp});renderQuests(S.weeklyQuests,'weeklyQuests','weeklyRate','weeklyFill');}
+  lel.value=''; updateXP();
+}
+function removeQuest(cid,i){
+  if(cid==='dailyQuests'){S.dailyQuests.splice(i,1);renderQuests(S.dailyQuests,'dailyQuests','dailyRate','dailyFill');}
+  else{S.weeklyQuests.splice(i,1);renderQuests(S.weeklyQuests,'weeklyQuests','weeklyRate','weeklyFill');}
+  updateXP();
+}
+
+/* ── BUFFS ── */
+function renderBuffs(){
+  document.getElementById('buffList').innerHTML=S.buffs.map((b,i)=>`<div class="buff-pill buff ${S.activeBuffs.includes(i)?'active':''}" onclick="toggleBuff(${i})"><i class="bi bi-arrow-up-circle"></i> ${b}</div>`).join('');
+  document.getElementById('debuffList').innerHTML=S.debuffs.map((d,i)=>`<div class="buff-pill debuff ${S.activeDebuffs.includes(i)?'active':''}" onclick="toggleDebuff(${i})"><i class="bi bi-arrow-down-circle"></i> ${d}</div>`).join('');
+}
+function toggleBuff(i){const x=S.activeBuffs.indexOf(i);x>-1?S.activeBuffs.splice(x,1):S.activeBuffs.push(i);renderBuffs();}
+function toggleDebuff(i){const x=S.activeDebuffs.indexOf(i);x>-1?S.activeDebuffs.splice(x,1):S.activeDebuffs.push(i);renderBuffs();}
+
+/* ── BOSS BATTLES ── */
+function renderBosses(){
+  const c=document.getElementById('bossContainer');
+  if(!S.bosses.length){c.innerHTML='<div style="font-family:\'Share Tech Mono\',monospace;font-size:0.62rem;color:var(--text-dim);text-align:center;padding:14px;">[ NO BOSSES QUEUED ]</div>';return;}
+  c.innerHTML=S.bosses.map((b,i)=>{
+    const dm={low:['LOW','badge-low'],med:['MED','badge-med'],high:['HIGH','badge-high']};
+    const [dl,dc]=dm[b.difficulty]||['MED','badge-med'];
+    return `<div class="boss-card">
+      <button class="boss-del-btn" onclick="removeBoss(${i})">✕</button>
+      <div class="row g-2 align-items-center">
+        <div class="col-8">
+          <div class="objective-label">TARGET EVENT</div>
+          <input type="text" class="objective-input mb-1" value="${b.target}" placeholder="e.g. Final Exam..."
+            oninput="S.bosses[${i}].target=this.value;" style="padding:3px 6px;font-size:0.72rem;">
+          <div class="d-flex gap-2 align-items-center mt-1">
+            <select class="rpg-select" onchange="S.bosses[${i}].difficulty=this.value;renderBosses();">
+              <option value="low" ${b.difficulty==='low'?'selected':''}>Low</option>
+              <option value="med"  ${b.difficulty==='med'?'selected':''}>Medium</option>
+              <option value="high" ${b.difficulty==='high'?'selected':''}>High</option>
+            </select>
+            <span class="rpg-badge ${dc}">${dl}</span>
+          </div>
+        </div>
+        <div class="col-4 text-center">
+          <div class="objective-label">PREP</div>
+          <div id="bp-${i}" style="font-family:'Orbitron',monospace;font-size:1rem;font-weight:700;color:var(--accent-yellow);">${b.prep}%</div>
+          <input type="range" class="form-range" min="0" max="100" value="${b.prep}" style="accent-color:var(--accent-yellow);"
+            oninput="S.bosses[${i}].prep=+this.value;document.getElementById('bp-${i}').textContent=this.value+'%';document.getElementById('bf-${i}').style.width=this.value+'%';">
+        </div>
+      </div>
+      <div class="boss-progress"><div class="boss-fill" id="bf-${i}" style="width:${b.prep}%;"></div></div>
+    </div>`;
+  }).join('');
+}
+function addBoss(){S.bosses.push({target:'',difficulty:'med',prep:0});renderBosses();}
+function removeBoss(i){S.bosses.splice(i,1);renderBosses();}
+
+/* ── ALLIES & NPC ── */
+function renderAllies(){
+  const list=document.getElementById('allyList');
+  if(!S.allies.length){list.innerHTML='<div style="font-family:\'Share Tech Mono\',monospace;font-size:0.62rem;color:var(--text-dim);text-align:center;padding:10px;">[ NO ALLIES REGISTERED ]</div>';return;}
+  list.innerHTML=S.allies.map((a,i)=>`
+    <div class="ally-card">
+      <div class="ally-avatar">${a.type==='ally'?'⚔️':'🎭'}</div>
+      <div style="flex:1;min-width:0;">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <input class="ally-input" type="text" value="${a.name}" placeholder="Name" onchange="S.allies[${i}].name=this.value;" style="flex:1;min-width:0;">
+          <span class="ally-type-badge ally-type-${a.type}">${a.type.toUpperCase()}</span>
+        </div>
+        <input class="ally-sub-input" type="text" value="${a.occupation}" placeholder="Occupation / Role..."
+          onchange="S.allies[${i}].occupation=this.value;" style="display:block;margin-bottom:2px;">
+        <input class="ally-sub-input" type="text" value="${a.how}" placeholder="How do you know them?"
+          onchange="S.allies[${i}].how=this.value;" style="display:block;margin-bottom:5px;font-style:italic;font-size:0.65rem;color:var(--text-dim);">
+        <div class="d-flex align-items-center gap-2">
+          <span style="font-family:'Share Tech Mono',monospace;font-size:0.52rem;color:var(--text-dim);flex-shrink:0;">TRUST</span>
+          <div class="trust-bar" title="Click bar to set trust" onclick="clickTrust(event,${i})">
+            <div class="trust-fill" id="tf-${i}" style="width:${a.trust}%;"></div>
+          </div>
+          <input type="number" min="0" max="100" value="${a.trust}"
+            style="background:transparent;border:none;color:var(--accent-purple);font-family:'Share Tech Mono',monospace;font-size:0.62rem;width:32px;text-align:right;outline:none;"
+            onchange="S.allies[${i}].trust=Math.min(100,Math.max(0,+this.value));document.getElementById('tf-${i}').style.width=S.allies[${i}].trust+'%';">
+        </div>
+      </div>
+      <button class="ally-del-btn" onclick="removeAlly(${i})">✕</button>
+    </div>`).join('');
+}
+function clickTrust(e,i){
+  const r=e.currentTarget.getBoundingClientRect(), pct=Math.round((e.clientX-r.left)/r.width*100);
+  S.allies[i].trust=Math.min(100,Math.max(0,pct));renderAllies();
+}
+function addAlly(type){S.allies.push({name:'',type:type,occupation:'',how:'',trust:50});renderAllies();}
+function removeAlly(i){S.allies.splice(i,1);renderAllies();}
+
+/* ── FAILURE LOG ── */
+function addFailureRow(){
+  const t=document.getElementById('failureBody'),tr=document.createElement('tr');
+  tr.innerHTML='<td><input type="text" placeholder="What failed..."></td><td><input type="text" placeholder="Root cause..."></td><td><input type="text" placeholder="Gap identified..."></td><td><input type="text" placeholder="Fix..."></td>';
+  t.appendChild(tr);
+}
+
+/* ── OBJECTIVES TABS ── */
+function switchObjTab(id,btn){
+  document.querySelectorAll('.obj-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.obj-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('obj-'+id).classList.add('active'); btn.classList.add('active');
+}
+
+/* ── CONSISTENCY ── */
+function updateConsistency(){
+  const all=[...S.dailyQuests,...S.weeklyQuests], done=all.filter(q=>q.done).length;
+  const pct=all.length?Math.round(done/all.length*100):0;
+  document.getElementById('realConsistency').textContent=pct+'%';
+  document.getElementById('consistencyRing').style.strokeDashoffset=220-(220*pct/100);
+  const s=document.getElementById('consistencyStatus');
+  if(pct>=80){s.textContent='✓ TARGET ACHIEVED';s.style.color='var(--accent-green)';}
+  else{s.textContent=`▲ ${80-pct}% TO TARGET`;s.style.color='var(--accent-yellow)';}
+}
+
+/* ── INIT ── */
+renderAttributes(); renderBaseStats(); renderWheel();
+renderXpTable();
+renderQuests(S.dailyQuests,'dailyQuests','dailyRate','dailyFill');
+renderQuests(S.weeklyQuests,'weeklyQuests','weeklyRate','weeklyFill');
+renderBuffs(); renderSkillTree(); renderAllies(); renderBosses();
+updateXP(); countSkills();
+
+/* ── LOGBOOK ── */
+const logEntries = [];
+
+function addLogEntry() {
+  const title = document.getElementById('log-title').value.trim();
+  const body  = document.getElementById('log-body').value.trim();
+  const tag   = document.getElementById('log-tag').value;
+  if (!title && !body) return;
+  const now = new Date();
+  logEntries.unshift({
+    title: title || '(untitled)',
+    body,
+    tag,
+    date: now.toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }).toUpperCase()
+  });
+  document.getElementById('log-title').value = '';
+  document.getElementById('log-body').value  = '';
+  renderLog();
+}
+
+function deleteLogEntry(i) {
+  logEntries.splice(i, 1);
+  renderLog();
+}
+
+function renderLog() {
+  const search = (document.getElementById('log-search').value || '').toLowerCase();
+  const filter = document.getElementById('log-filter').value;
+  const feed   = document.getElementById('logFeed');
+
+  const filtered = logEntries
+    .map((e, i) => ({ ...e, _i: i }))
+    .filter(e =>
+      (!filter || e.tag === filter) &&
+      (!search || e.title.toLowerCase().includes(search) || e.body.toLowerCase().includes(search))
+    );
+
+  if (!filtered.length) {
+    feed.innerHTML = '<div style="font-family:\'Share Tech Mono\',monospace;font-size:0.62rem;color:var(--text-dim);text-align:center;padding:20px;">[ NO LOG ENTRIES ]</div>';
+    return;
+  }
+
+  const tagColors = {
+    '📌 General':'var(--text-muted)',
+    '💡 Idea':'var(--accent-yellow)',
+    '⚠️ Warning':'var(--accent-red)',
+    '✅ Win':'var(--accent-green)',
+    '🔥 Insight':'#ff8c42',
+    '📖 Learning':'var(--accent-purple)'
+  };
+
+  feed.innerHTML = filtered.map(e => `
+    <div style="background:rgba(0,0,0,0.3);border:1px solid var(--border-dim);border-left:2px solid ${tagColors[e.tag]||'var(--text-muted)'};border-radius:2px;padding:8px 12px;position:relative;">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span style="font-family:'Orbitron',monospace;font-size:0.65rem;font-weight:600;color:var(--text-primary);flex:1;">${e.title}</span>
+        <span style="font-family:'Share Tech Mono',monospace;font-size:0.52rem;color:${tagColors[e.tag]||'var(--text-muted)'};">${e.tag}</span>
+        <span style="font-family:'Share Tech Mono',monospace;font-size:0.5rem;color:var(--text-dim);">${e.date}</span>
+        <button onclick="deleteLogEntry(${e._i})" style="background:transparent;border:none;color:var(--text-dim);font-size:0.62rem;cursor:pointer;padding:0 2px;transition:color 0.2s;" onmouseover="this.style.color='var(--accent-red)'" onmouseout="this.style.color='var(--text-dim)'">✕</button>
+      </div>
+      ${e.body ? `<div style="font-size:0.76rem;color:var(--text-muted);line-height:1.5;white-space:pre-wrap;">${e.body}</div>` : ''}
+    </div>`).join('');
+}
+
+renderLog();
+
+</script>
+</body>
+</html>
